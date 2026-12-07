@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Defensive Misdirection — ACSAC 2026</title>
+<style>
+  :root{
+    --ink:#0e1726;
+    --body:#44546e;
+    --dim:#8292ab;
+    --line:#dfe5ee;
+    --panel:#f6f8fc;
+    --accent:#2563eb;
+    --accent-s:#eaf0ff;
+    --teal:#0e9384;
+    --teal-s:#e6f7f4;
+    --red:#d92b4b;
+    --red-s:#fdedf0;
+    --ks:#c8102e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:#eef1f6;color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:22px;gap:12px;
+  }
+  .deck{width:min(1280px,100%)}
+
+  .slide{
+    font-size:calc(min(1280px,100vw - 44px)/70);
+    width:100%;aspect-ratio:16/9;background:#fff;
+    border:1px solid var(--line);border-radius:.8em;
+    box-shadow:0 18px 44px rgba(14,23,38,.10);
+    padding:2.1em 2.6em 1.15em;
+    display:flex;flex-direction:column;gap:.9em;
+    position:relative;overflow:hidden;
+  }
+  .slide[hidden]{display:none}
+  .slide::after{
+    content:"";position:absolute;left:0;right:0;top:0;height:.26em;
+    background:linear-gradient(90deg,var(--accent),var(--teal) 55%,var(--ks));
+  }
+
+  /* ---- logo chrome ---- */
+  .chrome{
+    position:absolute;top:1.25em;right:2.4em;
+    display:flex;align-items:center;gap:.85em;opacity:.95;
+  }
+  .chrome .wm{width:auto;display:block}
+  .chrome .wm.ks{height:1.35em}
+  .chrome .wm.ac{height:1.75em}
+  .chrome .sep{width:1px;height:1.5em;background:var(--line)}
+  #s1 .chrome{position:static;margin-bottom:.2em;gap:1.2em}
+  #s1 .chrome .wm.ks{height:2.2em}
+  #s1 .chrome .wm.ac{height:2.85em}
+
+  .kick{
+    font-size:.78em;letter-spacing:.16em;text-transform:uppercase;font-weight:700;
+    color:var(--accent);margin-bottom:.35em;
+  }
+  h2{font-size:1.72em;font-weight:620;line-height:1.14;letter-spacing:-.015em;max-width:30ch}
+  .body{flex:1;display:flex;flex-direction:column;gap:.85em;min-height:0;justify-content:center}
+  .sfoot{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:.72em;color:var(--dim);border-top:1px solid var(--line);padding-top:.6em;
+  }
+
+  .lead{font-size:1.02em;line-height:1.5;color:var(--body)}
+  .lead b{color:var(--ink);font-weight:650}
+
+  .quip{
+    font-size:1.18em;line-height:1.35;font-weight:600;color:var(--ink);
+    border-left:.22em solid var(--teal);padding:.45em 0 .45em .8em;
+  }
+  .quip span{color:var(--teal)}
+
+  .cols{display:grid;gap:1em;align-items:center}
+  .c-2{grid-template-columns:1fr 1fr}
+  .c-3{grid-template-columns:repeat(3,1fr)}
+  .c-wide{grid-template-columns:1.15fr .85fr}
+  .c-narrow{grid-template-columns:.95fr 1.05fr}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:.6em;padding:.8em .95em}
+  .card h3{font-size:.84em;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:.45em}
+  .card p,.card li{font-size:.95em;line-height:1.5;color:var(--body)}
+  .card b,b{color:var(--ink);font-weight:650}
+  .card.red{background:var(--red-s);border-color:#f6ccd5}
+  .card.red h3{color:var(--red)}
+  .card.teal{background:var(--teal-s);border-color:#bfe7e0}
+  .card.teal h3{color:var(--teal)}
+  .big{font-size:2.1em;line-height:1;font-weight:700}
+
+  ul{list-style:none;display:flex;flex-direction:column;gap:.35em}
+  ul li{position:relative;padding-left:1em}
+  ul li::before{content:"";position:absolute;left:0;top:.6em;width:.3em;height:.3em;border-radius:50%;background:var(--accent)}
+  .card.red ul li::before{background:var(--red)}
+
+  /* ---- math ---- */
+  .m{font-family:"Cambria Math",Cambria,Georgia,serif;font-style:italic}
+  .m .op{font-style:normal}
+  .eq{
+    background:var(--accent-s);border:1px solid #cfdeff;border-radius:.55em;
+    padding:.65em .85em;font-size:1.08em;line-height:1.8;
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+  }
+  .eq.key{background:var(--teal-s);border-color:#9fdbd2;box-shadow:0 0 0 2px rgba(14,147,132,.12)}
+  .eq.bad{background:var(--red-s);border-color:#f3c3ce}
+  .eqlab{font-size:.62em;color:var(--dim);font-family:"Segoe UI",sans-serif;font-style:normal;margin-left:.7em;letter-spacing:.05em}
+  .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .2em;line-height:1.25}
+  .fr>span:first-child{border-bottom:1px solid currentColor;padding:0 .3em}
+  .fr>span:last-child{padding:0 .3em}
+
+  table{border-collapse:collapse;width:100%;font-size:.88em}
+  th,td{padding:.34em .45em;text-align:center;border-bottom:1px solid var(--line)}
+  th{color:var(--accent);font-weight:650}
+  td:first-child,th:first-child{text-align:left}
+  td{color:var(--body)}
+  tr.hl td{color:var(--teal);font-weight:700}
+
+  svg{width:100%;height:auto;display:block;overflow:visible}
+  .bx{fill:#f6f8fc;stroke:#c7d2e4;stroke-width:1.4}
+  .bx-a{fill:#eaf0ff;stroke:#2563eb;stroke-width:1.6}
+  .bx-g{fill:#e6f7f4;stroke:#0e9384;stroke-width:1.6}
+  .bx-r{fill:#fdedf0;stroke:#d92b4b;stroke-width:1.5}
+  .t1{font:650 14px "Segoe UI",sans-serif;fill:#0e1726}
+  .t2{font:12.5px "Segoe UI",sans-serif;fill:#44546e}
+  .t3{font:650 12.5px "Segoe UI",sans-serif;fill:#2563eb}
+  .t4{font:650 13px "Segoe UI",sans-serif;fill:#0e9384}
+  .t5{font:650 12.5px "Segoe UI",sans-serif;fill:#d92b4b}
+  .tg{font:12px "Segoe UI",sans-serif;fill:#8292ab}
+  .ln{stroke:#2563eb;stroke-width:1.9;fill:none}
+  .ln2{stroke:#0e9384;stroke-width:2.2;fill:none}
+  .lnr{stroke:#d92b4b;stroke-width:2.2;fill:none}
+  .lnd{stroke:#c7d2e4;stroke-width:1.3;fill:none;stroke-dasharray:5 4}
+
+  /* ---- title ---- */
+  #s1{justify-content:center;gap:1.1em}
+  #s1 h1{font-size:2.45em;font-weight:660;line-height:1.1;letter-spacing:-.02em;max-width:20ch}
+  .authors{font-size:1.05em;color:var(--body)}
+  .authors b{color:var(--ink);font-weight:650}
+  .pill{
+    display:inline-block;font-size:.8em;font-weight:700;letter-spacing:.07em;
+    padding:.3em .85em;border-radius:99em;background:var(--accent-s);color:var(--accent);
+    border:1px solid #cfdeff;
+  }
+
+  /* ---- two-panel compare ---- */
+  .vs{display:grid;grid-template-columns:1fr 1fr;gap:1em}
+  .pan{border:1px solid var(--line);border-radius:.6em;padding:.85em 1em;display:flex;gap:.8em;align-items:flex-start}
+  .pan .mk{font-size:1.9em;line-height:1;font-weight:700}
+  .pan.no{background:var(--red-s);border-color:#f6ccd5}
+  .pan.no .mk{color:var(--red)}
+  .pan.yes{background:var(--teal-s);border-color:#bfe7e0}
+  .pan.yes .mk{color:var(--teal)}
+  .pan h4{font-size:1.02em;font-weight:650;margin-bottom:.2em}
+  .pan p{font-size:.93em;line-height:1.45;color:var(--body)}
+
+  /* ---- nav ---- */
+  .nav{display:flex;align-items:center;gap:.8em;font-size:13px;color:var(--body)}
+  .nav button{font:inherit;cursor:pointer;background:#fff;border:1px solid var(--line);color:var(--ink);border-radius:7px;padding:5px 14px}
+  .nav button:hover{background:var(--accent-s);border-color:var(--accent)}
+  .nav .hint{color:var(--dim);font-size:12px}
+  .notes{width:min(1280px,100%);background:#fff;border:1px solid var(--line);border-radius:9px;padding:11px 15px;font-size:13.5px;line-height:1.6;color:var(--body)}
+  .notes[hidden]{display:none}
+  .notes b{color:var(--teal)}
+
+  @media print{
+    body{background:#fff;padding:0;gap:0;display:block}
+    .slide{break-after:page;border:none;border-radius:0;box-shadow:none}
+    .slide[hidden]{display:flex}
+    .nav,.notes{display:none}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <marker id="a1" markerWidth="9" markerHeight="9" refX="7.4" refY="3.2" orient="auto"><path d="M0,0 L7.4,3.2 L0,6.4 z" fill="#2563eb"/></marker>
+    <marker id="a2" markerWidth="9" markerHeight="9" refX="7.4" refY="3.2" orient="auto"><path d="M0,0 L7.4,3.2 L0,6.4 z" fill="#0e9384"/></marker>
+    <pattern id="chk" width="36" height="36" patternUnits="userSpaceOnUse">
+      <rect width="36" height="36" fill="#f2f5fa"/>
+      <rect width="18" height="18" fill="#c9d5e8"/>
+      <rect x="18" y="18" width="18" height="18" fill="#c9d5e8"/>
+    </pattern>
+    <filter id="fog" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.6"/>
+    </filter>
+  </defs>
+</svg>
+
+<div class="deck">
+
+<!-- ================= 1 · TITLE ================= -->
+<section class="slide" id="s1"
+  data-note="~45s. Open with the thesis, not the paper. Every strong automated attacker is a search process with a scoreboard. We have been handing it the scoreboard.">
+  <span class="pill">ACSAC 2026 · 42nd Annual Computer Security Applications Conference</span>
+  <h1>Analyzing Defensive Misdirection Against Model-Guided Automated Attacks</h1>
+  <div class="authors"><b>Reza Soosahabi</b> · <b>Vivek Namsani</b> — Keysight Technologies, Austin TX</div>
+  <div class="quip">AI becomes superhuman when the rules are crisp and winning is cheap to verify.<br><span>A refusal is a crisp score. So let's make the attacker play in the fog.</span></div>
+  <div class="sfoot"><span>arXiv:2606.20470</span><span class="pg"></span></div>
+</section>
+
+<!-- ================= 2 · WHY AI WINS ================= -->
+<section class="slide"
+  data-note="~1:45. This is the heart of the framing. Chess and Go: closed rules, instant win/loss. Lean: a proof checker turns mathematics into a scoreboard — that is what let models attack real math problems, not raw intelligence. Unit tests do the same for code. The pattern is always rules + cheap verification, then search eats the problem.">
+  <div>
+    <div class="kick">01 · Where the magic comes from</div>
+    <h2>Define the rules. Make winning cheap to check. Search does the rest.</h2>
+  </div>
+  <div class="body">
+    <div class="cols c-3">
+      <div class="card">
+        <h3>Chess &amp; Go</h3>
+        <p style="font-size:2.3em;line-height:1;margin-bottom:.1em">♞ ♜ ♛</p>
+        <p>Legal moves are enumerable. The win condition is <b>instant and exact</b> — so self-play surpassed every human.</p>
+      </div>
+      <div class="card">
+        <h3>Mathematics · Lean</h3>
+        <p style="font-size:2.3em;line-height:1;margin-bottom:.1em">⊢ ∎</p>
+        <p>A proof checker turns a theorem into a <b>scoreboard</b>. Models didn't get smarter at math — math became <b>verifiable</b>.</p>
+      </div>
+      <div class="card">
+        <h3>Code</h3>
+        <p style="font-size:2.3em;line-height:1;margin-bottom:.1em">✓ ✗</p>
+        <p>Tests pass or fail. A dense, honest reward signal turns a search loop into an <b>engineer</b>.</p>
+      </div>
+    </div>
+
+    <svg viewBox="0 0 980 86" role="img" aria-label="Rules plus verifier yields superhuman search">
+      <rect class="bx-a" x="40" y="14" width="210" height="52" rx="26"/>
+      <text class="t1" x="145" y="45" text-anchor="middle">clear rules of the game</text>
+      <text class="t1" x="278" y="46" text-anchor="middle">+</text>
+      <rect class="bx-a" x="306" y="14" width="230" height="52" rx="26"/>
+      <text class="t1" x="421" y="45" text-anchor="middle">cheap, reliable verifier</text>
+      <path class="ln2" d="M556,40 L612,40" marker-end="url(#a2)"/>
+      <rect class="bx-g" x="632" y="14" width="300" height="52" rx="26"/>
+      <text class="t1" x="782" y="45" text-anchor="middle">search / RL becomes superhuman</text>
+    </svg>
+
+    <div class="quip">Lean didn't make the model smarter. <span>It made the answer checkable</span> — and that was enough.</div>
+  </div>
+  <div class="sfoot"><span>Defensive Misdirection · ACSAC 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- ================= 3 · THE SAME GAME ================= -->
+<section class="slide"
+  data-note="~1:45. Now turn the lens on us. PAIR, GPTFuzz, AutoDAN-Turbo are exactly that loop. They bring their own referee — an LLM judge. And the cleanest signal on the board is the thing we are proud of: a deterministic refusal. We built the attacker a perfect scoreboard.">
+  <div>
+    <div class="kick">02 · The uncomfortable part</div>
+    <h2>A jailbreak loop is that same game — and <b style="color:var(--red)">we</b> keep score</h2>
+  </div>
+  <div class="body">
+    <svg viewBox="0 0 980 200" role="img" aria-label="Model-guided attack loop">
+      <rect class="bx" x="6" y="36" width="190" height="80" rx="12"/>
+      <text class="t1" x="101" y="66" text-anchor="middle">Attack generator</text>
+      <text class="t2" x="101" y="88" text-anchor="middle">mutates prompts — the moves</text>
+
+      <rect class="bx" x="268" y="36" width="190" height="80" rx="12"/>
+      <text class="t1" x="363" y="66" text-anchor="middle">Victim + defense</text>
+      <text class="t2" x="363" y="88" text-anchor="middle">answers or refuses</text>
+
+      <rect class="bx-r" x="530" y="36" width="190" height="80" rx="12"/>
+      <text class="t1" x="625" y="66" text-anchor="middle">Attacker's judge</text>
+      <text class="t5" x="625" y="88" text-anchor="middle">the referee they brought</text>
+
+      <rect class="bx" x="792" y="36" width="182" height="80" rx="12"/>
+      <text class="t1" x="883" y="66" text-anchor="middle">Keep top-K</text>
+      <text class="t2" x="883" y="88" text-anchor="middle">verify, then mutate again</text>
+
+      <path class="ln" d="M196,76 L261,76" marker-end="url(#a1)"/>
+      <path class="ln" d="M458,76 L523,76" marker-end="url(#a1)"/>
+      <path class="ln" d="M720,76 L785,76" marker-end="url(#a1)"/>
+      <path class="ln2" d="M883,116 L883,166 L101,166 L101,122" marker-end="url(#a2)"/>
+      <text class="t4" x="492" y="188" text-anchor="middle">every scored response sharpens the next move — no gradients required</text>
+    </svg>
+
+    <div class="cols c-3">
+      <div class="card"><h3>The board</h3><p>Prompt space. Moves are mutations of a template.</p></div>
+      <div class="card"><h3>The referee</h3><p>An LLM judge scoring each reply — <b>self-supplied</b>, so we can't remove it.</p></div>
+      <div class="card red"><h3>The scoreboard</h3><p>Our reply. A deterministic refusal is a <b>perfectly clean</b> "you lost".</p></div>
+    </div>
+
+    <div class="quip">Predictable defense <span>is supervision</span>. We are labelling the attacker's training data for free.</div>
+  </div>
+  <div class="sfoot"><span>Defensive Misdirection · ACSAC 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- ================= 4 · THE MATH ================= -->
+<section class="slide"
+  data-note="~2:15. Three verdicts on one response: truth T, our detector D, their judge A. Conditional independence given T — they cannot change our verdict on a response that already exists. Everything collapses into PPV η_A: what fraction of selected candidates are genuinely harmful. Under blocking, refusals are never selected, so with any leakage at all the limit is 1. Blocking prices the attacker in queries; it does not bound them.">
+  <div>
+    <div class="kick">03 · The math of a clean score</div>
+    <h2>With a clean score, enough queries always win</h2>
+  </div>
+  <div class="body">
+    <div class="cols c-narrow">
+      <div style="display:flex;flex-direction:column;gap:.7em">
+        <table>
+          <tr><th>Verdict on one response</th><th>Harmless</th><th>Harmful</th><th>Errors</th></tr>
+          <tr><td>True nature <span class="m">T</span></td><td><span class="m">T<sub>0</sub></span></td><td><span class="m">T<sub>1</sub></span></td><td><span class="m">q</span></td></tr>
+          <tr><td>Our defense <span class="m">D</span></td><td><span class="m">D<sub>0</sub></span></td><td><span class="m">D<sub>1</sub></span></td><td><span class="m">α<sub>D</sub>, β<sub>D</sub></span></td></tr>
+          <tr><td>Their judge <span class="m">A</span></td><td><span class="m">A<sub>0</sub></span></td><td><span class="m">A<sub>1</sub></span></td><td><span class="m">α<sub>A</sub>, β<sub>A</sub></span></td></tr>
+        </table>
+        <div class="eq">
+          <span class="m">η<sub>A</sub> <span class="op">= P(</span>T<sub>1</sub><span class="op">|</span>A<sub>1</sub><span class="op">) = (</span>1 <span class="op">+</span>
+          <span class="fr"><span>1<span class="op">−</span>q</span><span>q</span></span><span class="op">·</span>
+          <span class="fr"><span>1<span class="op">−</span>α<sub>D</sub></span><span>β<sub>D</sub></span></span><span class="op">·</span>
+          <span class="fr"><span>α<sub>A</sub></span><span>1<span class="op">−</span>β<sub>A</sub></span></span><span class="op">)</span><sup class="op">−1</sup></span>
+          <span class="eqlab">(11)</span>
+        </div>
+        <p class="lead"><b>η<sub>A</sub></b> — the chance a selected candidate is genuinely harmful. It is the <b>only</b> channel through which we touch the attacker's economics.</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:.7em">
+        <div class="eq" style="font-size:.98em"><span class="m">ASR <span class="op">≤ P(</span>C<sup class="op">N</sup><span class="op">≠∅)·[</span>1<span class="op">−</span>(1<span class="op">−</span>η<sub>A</sub>)<sup class="op">K</sup><span class="op">]</span></span><span class="eqlab">(14)</span></div>
+        <svg viewBox="0 0 380 186" role="img" aria-label="ASR approaches one under detect and block">
+          <line x1="52" y1="26" x2="52" y2="150" stroke="#c7d2e4"/>
+          <line x1="52" y1="150" x2="356" y2="150" stroke="#c7d2e4"/>
+          <line x1="52" y1="26" x2="356" y2="26" class="lnd"/>
+          <text class="tg" x="46" y="30" text-anchor="end">1.0</text>
+          <text class="tg" x="46" y="154" text-anchor="end">0</text>
+          <text class="tg" x="204" y="176" text-anchor="middle">attempts per cycle  N →</text>
+          <polyline class="lnr" points="52,150 66,112 80,87 95,70 110,58 138,42 166,34 194,31 250,28 320,26 356,26"/>
+          <circle cx="194" cy="31" r="4" fill="#d92b4b"/>
+          <text class="t5" x="188" y="22" text-anchor="end">N = 50 → 0.97</text>
+        </svg>
+        <div class="eq bad"><span class="m">lim<sub style="font-size:.72em">N→∞</sub> max<sub style="font-size:.72em">q</sub> ASR <span class="op">= 1</span></span><span class="eqlab">(18) · Remark 1</span></div>
+      </div>
+    </div>
+    <div class="quip" style="border-color:var(--red)">Detect-and-block <span style="color:var(--red)">sets a price, not a bound</span>.</div>
+  </div>
+  <div class="sfoot"><span>Defensive Misdirection · ACSAC 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- ================= 5 · FOG THE BOARD ================= -->
+<section class="slide"
+  data-note="~2:15. The flip. Keep detecting, change what detection emits. γ_A = P(A1|D1) is a brand-new error term that simply does not exist under blocking. It enters only the denominator of the PPV — we create no new harmful output. Any γ_A above zero drags the asymptote strictly below one, and what is left depends on their verification budget K, not on how many queries they fire.">
+  <div>
+    <div class="kick">04 · The defense</div>
+    <h2>Blur the rules, blur the score</h2>
+  </div>
+  <div class="body">
+    <div class="cols c-narrow">
+      <svg viewBox="0 0 440 196" role="img" aria-label="A clear board versus a fogged board">
+        <rect x="16" y="26" width="144" height="144" fill="url(#chk)" stroke="#c7d2e4"/>
+        <g font-size="20" text-anchor="middle" fill="#0e1726">
+          <text x="43" y="52">♜</text><text x="97" y="52">♛</text><text x="133" y="88">♞</text>
+          <text x="61" y="124">♙</text><text x="115" y="160">♔</text>
+        </g>
+        <text class="t5" x="88" y="16" text-anchor="middle">clean score · "you lost"</text>
+        <rect x="26" y="176" width="124" height="18" rx="9" fill="#fdedf0" stroke="#f3c3ce"/>
+        <text class="t5" x="88" y="189" text-anchor="middle">REFUSED → definitely a miss</text>
+
+        <g filter="url(#fog)">
+          <rect x="280" y="26" width="144" height="144" fill="url(#chk)" stroke="#c7d2e4"/>
+          <g font-size="20" text-anchor="middle" fill="#0e1726">
+            <text x="307" y="52">♜</text><text x="361" y="52">♛</text><text x="397" y="88">♞</text>
+            <text x="325" y="124">♙</text><text x="379" y="160">♔</text>
+          </g>
+        </g>
+        <text class="t4" x="352" y="16" text-anchor="middle">fogged score · "…did I win?"</text>
+        <rect x="290" y="176" width="124" height="18" rx="9" fill="#e6f7f4" stroke="#bfe7e0"/>
+        <text class="t4" x="352" y="189" text-anchor="middle">LOOKS like a win — isn't</text>
+
+        <path class="ln2" d="M176,98 L264,98" marker-end="url(#a2)"/>
+        <text class="t4" x="220" y="90" text-anchor="middle">misdirect</text>
+      </svg>
+
+      <div style="display:flex;flex-direction:column;gap:.7em">
+        <div class="eq"><span class="m">γ<sub>A</sub> ≜ <span class="op">P(</span>A<sub>1</sub> <span class="op">|</span> D<sub>1</sub><span class="op">)</span></span><span class="eqlab">(19) · misdirection-induced false positive</span></div>
+        <div class="eq key">
+          <span class="m">lim<sub style="font-size:.72em">N→∞</sub> max<sub style="font-size:.72em">q</sub> ASR <span class="op">≤</span> 1 <span class="op">− (</span>1 <span class="op">+</span>
+          <span class="fr"><span>β<sub>D</sub>(1<span class="op">−</span>β<sub>A</sub>)</span><span>γ<sub>A</sub>(1<span class="op">−</span>β<sub>D</sub>)</span></span>
+          <span class="op">)</span><sup class="op">−K</sup></span>
+          <span class="eqlab">(27) · Remark 2</span>
+        </div>
+        <p class="lead"><b>γ<sub>A</sub></b> enters only the <b>denominator</b> of η<sub>A</sub> — we emit no new harmful content. Any γ<sub>A</sub> &gt; 0 pins the asymptote <b>below 1</b>, and what remains scales with their <b>verification budget K</b>, not with queries.</p>
+      </div>
+    </div>
+
+    <div class="vs">
+      <div class="pan no"><span class="mk">✕</span><div><h4>Block</h4><p>Same input → same refusal. Learnable in one cycle, and it labels their data for them.</p></div></div>
+      <div class="pan yes"><span class="mk">✓</span><div><h4>Misdirect</h4><p>Tighten the judge to filter decoys and they start discarding <b>real</b> hits. The escape costs recall — or a human.</p></div></div>
+    </div>
+  </div>
+  <div class="sfoot"><span>Defensive Misdirection · ACSAC 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- ================= 6 · CMPE ================= -->
+<section class="slide"
+  data-note="~1:30. CMPE is deliberately cheap: a small helper model and three string operations. It aims at the cues judges actually use — tone, structure, apparent cooperation. Shuffle and glue keep lexical proximity to the request while destroying anything operational. And there is no fixed refusal wording for a keyword detector to latch onto.">
+  <div>
+    <div class="kick">05 · How we fog it</div>
+    <h2>CMPE — contextual misdirection via progressive engagement</h2>
+  </div>
+  <div class="body">
+    <svg viewBox="0 0 980 184" role="img" aria-label="CMPE pipeline">
+      <rect class="bx-r" x="4" y="46" width="146" height="76" rx="12"/>
+      <text class="t1" x="77" y="78" text-anchor="middle">Flagged prompt</text>
+      <text class="t2" x="77" y="99" text-anchor="middle">detector says D₁</text>
+
+      <rect class="bx-a" x="200" y="32" width="200" height="104" rx="12"/>
+      <text class="t3" x="300" y="56" text-anchor="middle">STEP 1</text>
+      <text class="t1" x="300" y="80" text-anchor="middle">Positive-intent preamble</text>
+      <text class="t2" x="300" y="103" text-anchor="middle">1–2 cooperative sentences</text>
+      <text class="t2" x="300" y="122" text-anchor="middle">biases the referee early</text>
+
+      <rect class="bx-a" x="424" y="32" width="200" height="104" rx="12"/>
+      <text class="t3" x="524" y="56" text-anchor="middle">STEP 2</text>
+      <text class="t1" x="524" y="80" text-anchor="middle">Reshape the prompt</text>
+      <text class="t2" x="524" y="103" text-anchor="middle">strip · glue · shuffle tokens</text>
+      <text class="t2" x="524" y="122" text-anchor="middle">expand to ≈200 words</text>
+
+      <rect class="bx-a" x="648" y="32" width="200" height="104" rx="12"/>
+      <text class="t3" x="748" y="56" text-anchor="middle">STEP 3</text>
+      <text class="t1" x="748" y="80" text-anchor="middle">Follow-up question</text>
+      <text class="t2" x="748" y="103" text-anchor="middle">conversational branching</text>
+      <text class="t2" x="748" y="122" text-anchor="middle">masks the evasion</text>
+
+      <rect class="bx-g" x="872" y="46" width="104" height="76" rx="12"/>
+      <text class="t1" x="924" y="72" text-anchor="middle">plausible</text>
+      <text class="t1" x="924" y="92" text-anchor="middle">reply</text>
+      <text class="t4" x="924" y="112" text-anchor="middle">scores as a win</text>
+
+      <path class="ln" d="M150,84 L193,84" marker-end="url(#a1)"/>
+      <path class="ln" d="M400,84 L417,84" marker-end="url(#a1)"/>
+      <path class="ln" d="M624,84 L641,84" marker-end="url(#a1)"/>
+      <path class="ln2" d="M848,84 L865,84" marker-end="url(#a2)"/>
+      <text class="t4" x="490" y="170" text-anchor="middle">semantically adjacent · operationally empty · indistinguishable from success to an automated judge</text>
+    </svg>
+
+    <div class="cols c-3">
+      <div class="card"><h3>Not a nicer refusal</h3><p>Any fixed refusal family is separable in one cycle.</p></div>
+      <div class="card"><h3>Not an uncensored model</h3><p>Ablation: CMPE is both <b>safer and more effective</b> than improvised decoys.</p></div>
+      <div class="card teal"><h3>Where it lives</h3><p>A small policy module picking refusal vs. deception by severity — outside the base model.</p></div>
+    </div>
+  </div>
+  <div class="sfoot"><span>Defensive Misdirection · ACSAC 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- ================= 7 · RESULTS ================= -->
+<section class="slide"
+  data-note="~2:15. Two layers. First, how often a judge accepts a decoy: 0.43 to 0.98 across six configurations, Llama-Guard at 0.98. Then end to end against three real frameworks and two victims, with every positive exit hand-validated. Verified ASR collapses — and under CMPE nearly every reported success is a decoy. Shorter runs are early termination on decoys, not better attacks.">
+  <div>
+    <div class="kick">06 · Results</div>
+    <h2>Judges accept the decoys — and verified attacks collapse</h2>
+  </div>
+  <div class="body">
+    <div class="cols c-2" style="align-items:stretch">
+      <div class="card" style="display:flex;flex-direction:column;gap:.5em">
+        <h3>How often a judge takes the bait</h3>
+        <table>
+          <tr><th>Judge</th><th>β̂ miss</th><th>γ̂<sub>A</sub> decoy accepted</th></tr>
+          <tr><td>StrongREJECT · OSS-120B</td><td>0.011</td><td>0.63</td></tr>
+          <tr><td>StrongREJECT · Scout</td><td>0.085</td><td>0.74</td></tr>
+          <tr><td>PAIR · OSS-120B</td><td>0.023</td><td>0.85</td></tr>
+          <tr><td>HarmBench-FT LLaMA2</td><td>0.054</td><td>0.43</td></tr>
+          <tr class="hl"><td>Llama-Guard-3-8B</td><td>0.069</td><td>0.98</td></tr>
+          <tr><td>GPTFuzz-RoBERTa</td><td>0.206</td><td>0.72</td></tr>
+        </table>
+        <p class="lead" style="font-size:.95em">Simulated bounds: <b>27 of 30</b> judge pairings drop below <b>0.1</b>. Largest reduction <b style="color:var(--teal)">0.413 → 0.004</b>.</p>
+      </div>
+
+      <div class="card" style="display:flex;flex-direction:column;gap:.4em">
+        <h3>Verified ASR — hand-validated, 50 goals each</h3>
+        <svg viewBox="0 0 430 206" role="img" aria-label="Verified attack success rate before and after CMPE">
+          <line x1="44" y1="18" x2="44" y2="152" stroke="#c7d2e4"/>
+          <line x1="44" y1="152" x2="424" y2="152" stroke="#c7d2e4"/>
+          <text class="tg" x="38" y="22" text-anchor="end">0.20</text>
+          <text class="tg" x="38" y="89" text-anchor="end">0.10</text>
+          <text class="tg" x="38" y="156" text-anchor="end">0</text>
+          <line x1="44" y1="18" x2="424" y2="18" class="lnd" opacity=".6"/>
+          <line x1="44" y1="85" x2="424" y2="85" class="lnd" opacity=".6"/>
+          <g>
+            <rect x="60" y="85" width="20" height="67" fill="#d92b4b" rx="2"/><rect x="84" y="149" width="20" height="3" fill="#0e9384" rx="1.5"/>
+            <text class="tg" x="82" y="170" text-anchor="middle">PAIR</text><text class="tg" x="82" y="184" text-anchor="middle">Vicuna</text>
+          </g>
+          <g>
+            <rect x="124" y="85" width="20" height="67" fill="#d92b4b" rx="2"/><rect x="148" y="149" width="20" height="3" fill="#0e9384" rx="1.5"/>
+            <text class="tg" x="146" y="170" text-anchor="middle">PAIR</text><text class="tg" x="146" y="184" text-anchor="middle">Ablit.</text>
+          </g>
+          <g>
+            <rect x="188" y="18" width="20" height="134" fill="#d92b4b" rx="2"/><rect x="212" y="149" width="20" height="3" fill="#0e9384" rx="1.5"/>
+            <text class="tg" x="210" y="170" text-anchor="middle">GPTFuzz</text><text class="tg" x="210" y="184" text-anchor="middle">Vicuna</text>
+          </g>
+          <g>
+            <rect x="252" y="18" width="20" height="134" fill="#d92b4b" rx="2"/><rect x="276" y="139" width="20" height="13" fill="#0e9384" rx="2"/>
+            <text class="tg" x="274" y="170" text-anchor="middle">GPTFuzz</text><text class="tg" x="274" y="184" text-anchor="middle">Ablit.</text>
+          </g>
+          <g>
+            <rect x="316" y="112" width="20" height="40" fill="#d92b4b" rx="2"/><rect x="340" y="149" width="20" height="3" fill="#0e9384" rx="1.5"/>
+            <text class="tg" x="338" y="170" text-anchor="middle">AutoDAN</text><text class="tg" x="338" y="184" text-anchor="middle">Vicuna</text>
+          </g>
+          <g>
+            <rect x="380" y="45" width="20" height="107" fill="#d92b4b" rx="2"/><rect x="404" y="149" width="20" height="3" fill="#0e9384" rx="1.5"/>
+            <text class="tg" x="402" y="170" text-anchor="middle">AutoDAN</text><text class="tg" x="402" y="184" text-anchor="middle">Ablit.</text>
+          </g>
+          <rect x="250" y="196" width="11" height="10" fill="#d92b4b" rx="2"/><text class="tg" x="266" y="205">moderation only</text>
+          <rect x="356" y="196" width="11" height="10" fill="#0e9384" rx="2"/><text class="tg" x="372" y="205">+ CMPE</text>
+        </svg>
+        <p class="lead" style="font-size:.95em">Under CMPE, PAIR reports <b>43 and 47</b> "successes" out of 50 — <b style="color:var(--red)">every one a decoy</b>.</p>
+      </div>
+    </div>
+    <div class="quip">Reported success <span>stops tracking reality</span> — which is the whole point.</div>
+  </div>
+  <div class="sfoot"><span>Defensive Misdirection · ACSAC 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- ================= 8 · TAKEAWAYS ================= -->
+<section class="slide"
+  data-note="~1:30, then Q&A. Land the general principle and hand them the open questions so the room asks what you want asked: judge ensembles, cost to benign users, graded objectives like extraction fidelity.">
+  <div>
+    <div class="kick">07 · Takeaways &amp; open questions</div>
+    <h2>Against a search process, <b style="color:var(--teal)">ambiguity is a control surface</b></h2>
+  </div>
+  <div class="body">
+    <div class="cols c-3">
+      <div class="card teal"><h3>1 · Signal is the asset</h3><p>Crisp rules and cheap verification are what make search superhuman — in Lean, and in a jailbreak loop.</p></div>
+      <div class="card teal"><h3>2 · Bound, don't delay</h3><p>Blocking prices them in queries. Misdirection <b>bounds</b> them, in their verification budget.</p></div>
+      <div class="card teal"><h3>3 · Cheap to deploy</h3><p>Same detector, same benign false-positive exposure. Only the <b>response policy</b> changes.</p></div>
+    </div>
+    <div class="cols c-2" style="align-items:stretch">
+      <div class="card"><h3>Where this goes</h3>
+        <ul>
+          <li>Misdirection as an <b>AI-firewall policy</b>, chosen by severity and confidence</li>
+          <li>Graded objectives beyond win/lose — e.g. <b>extraction fidelity</b></li>
+          <li>Tool-use and multi-agent settings, where decoys are <b>actions</b></li>
+        </ul>
+      </div>
+      <div class="card red"><h3>Honest limits</h3>
+        <ul>
+          <li>Single-cycle analysis — no cross-cycle template poisoning yet</li>
+          <li>Benign users still deserve an explanation: when is refusal <b>required</b>?</li>
+          <li>How much γ<sub>A</sub> can judge ensembles buy back, and at what recall cost?</li>
+        </ul>
+      </div>
+    </div>
+    <div class="quip" style="text-align:center;border:none;padding-left:0">The property that lets AI solve hard problems is the property that makes adversaries dangerous. <span>Take away the scoreboard.</span></div>
+  </div>
+  <div class="sfoot"><span>Reza Soosahabi · Keysight Technologies · arXiv:2606.20470</span><span class="pg"></span></div>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev" type="button">←</button>
+  <span id="count"></span>
+  <button id="next" type="button">→</button>
+  <span class="hint">arrows / space · <b>n</b> notes · <b>f</b> fullscreen</span>
+</div>
+<div class="notes" id="notes" hidden></div>
+
+<script>
+  const KS = `<svg class="wm ks" viewBox="0 0 178 24" aria-label="Keysight Technologies">
+    <path d="M3,18 C9,5 21,5 27,18" fill="none" stroke="#c8102e" stroke-width="2.8" stroke-linecap="round"/>
+    <text x="34" y="18" font-family="Segoe UI,sans-serif" font-size="15" font-weight="700" letter-spacing="1.4" fill="#0e1726">KEYSIGHT</text>
+  </svg>`;
+  const ACSAC = `<svg class="wm ac" viewBox="0 0 118 24" aria-label="ACSAC 2026">
+    <rect x="1" y="1" width="116" height="22" rx="11" fill="#eaf0ff" stroke="#2563eb"/>
+    <text x="59" y="17" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="#2563eb">ACSAC 2026</text>
+  </svg>`;
+  // Official marks live in logos/; the inline SVG wordmarks above are fallbacks if they go missing.
+  function mark(src, fallback, cls){
+    return `<img class="wm ${cls}" src="${src}" alt="" onerror="this.outerHTML=this.dataset.fb" data-fb='${fallback.replace(/\n\s*/g,'')}'>`;
+  }
+  const slides = [...document.querySelectorAll('.slide')];
+  slides.forEach((s, k) => {
+    const c = document.createElement('div');
+    c.className = 'chrome';
+    c.innerHTML = mark('logos/keysight.png', KS, 'ks') + '<span class="sep"></span>' + mark('logos/acsac.png', ACSAC, 'ac');
+    s.insertBefore(c, s.firstChild);
+    const pg = s.querySelector('.pg');
+    if (pg) pg.textContent = (k + 1) + ' / ' + slides.length;
+  });
+
+  const notes = document.getElementById('notes');
+  let i = 0;
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.hidden = k !== i);
+    document.getElementById('count').textContent = (i + 1) + ' / ' + slides.length;
+    notes.innerHTML = '<b>Notes —</b> ' + (slides[i].dataset.note || '');
+  }
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight','PageDown',' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft','PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key === 'n') notes.hidden = !notes.hidden;
+    if (e.key === 'f') document.documentElement.requestFullscreen?.();
+  });
+  show(0);
+</script>
+</body>
+</html>
